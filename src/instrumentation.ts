@@ -11,11 +11,13 @@ export async function register(): Promise<void> {
       encryptLegacySecrets,
       resumeDispatch,
       resumeWebhooks,
+      resumeAvisos,
     } = await import("./instrumentation-node");
     await checkMediaDir();
     await cleanupOrphanRuns();
     await encryptLegacySecrets();
     resumeDispatch();
     resumeWebhooks();
+    resumeAvisos();
   }
 }

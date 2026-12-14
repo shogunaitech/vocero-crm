@@ -5,6 +5,8 @@ import { getDb, PG_CONNECTION_OPTIONS, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
 import { envSchema, safeParseEnv, type Env } from "@/lib/env";
 import { leerConfigDespacho } from "@/server/brains/config";
+import { leerConfigAvisos, PROBLEMA_AVISOS } from "@/server/avisos/config";
+import { probarTelegram } from "@/server/avisos/telegram";
 import { GENERATED_SECRETS, PLACEHOLDER_PREFIX } from "@/server/doctor/init-env";
 import { probeBucket, probeMediaDir } from "@/server/media-dir";
 import { testConnection, type ConnectionCheck } from "@/server/whatsapp/connect";
@@ -625,5 +627,39 @@ export async function checkMediaBucket(env: Record<string, string | undefined>):
     label,
     detail: `${host}/${bucket} no acepta escrituras (${r.code}): los adjuntos se guardan en disco mientras tanto`,
     fix: "revisa que el bucket exista, la llave y su permiso de escritura, y la región (MinIO y R2: `auto` o `us-east-1`)",
+  };
+}
+
+/**
+ * 084 — Con `AVISOS_TELEGRAM=true`, ¿el token sirve? `getMe` no le manda nada
+ * a nadie. Sin la bandera no se menciona (constitución II.3.1). Del token no se
+ * dice nada; del bot, su @usuario, para que quien instala reconozca el suyo.
+ */
+export async function checkAvisosTelegram(
+  env: Record<string, string | undefined>,
+  opts: { fetchImpl?: typeof fetch } = {}
+): Promise<CheckResult | null> {
+  const config = leerConfigAvisos(env);
+  const label = "Avisos por Telegram";
+  if (!config.activo) {
+    if (!config.problema) return null;
+    const p = PROBLEMA_AVISOS[config.problema];
+    return { status: "fail", label, detail: `${p.detalle}: el CRM funciona, pero no avisa`, fix: p.arreglo };
+  }
+  const r = await probarTelegram(config, { fetchImpl: opts.fetchImpl });
+  if (r.ok) {
+    return {
+      status: "ok",
+      label,
+      detail: `${r.bot ? `@${r.bot}` : "el bot"} avisa de: ${[...config.eventos].join(", ")}`,
+    };
+  }
+  return {
+    status: "fail",
+    label,
+    detail: `${r.detalle}: el CRM funciona, pero no avisa`,
+    fix: r.reintentable
+      ? "revisa que el servidor tenga salida a internet hacia api.telegram.org"
+      : "el token no es válido o se revocó: pide uno nuevo a @BotFather y pégalo en TELEGRAM_BOT_TOKEN",
   };
 }

@@ -6,6 +6,7 @@ import { iniciarWorker, tanda } from "@/server/dispatch/worker";
 import { iniciarRedDeSeguridad } from "@/server/dispatch/red-de-seguridad";
 import { cifrarSecretosEnClaro } from "@/server/zernio/secreto-guardado";
 import { barrido, iniciarBarrido } from "@/server/webhooks/worker";
+import { iniciarAvisos } from "@/server/avisos/barrido";
 
 /**
  * 008 — Aviso al arranque si MEDIA_DIR no es escribible. Sin esto, el primer
@@ -126,4 +127,12 @@ export function resumeDispatch(): void {
 export function resumeWebhooks(): void {
   iniciarBarrido();
   void barrido();
+}
+
+/**
+ * 084 — Avisos por Telegram (conector opcional). Sin `AVISOS_TELEGRAM=true` no
+ * arranca ni dice nada; mal configurado, lo dice una vez y el CRM sigue igual.
+ */
+export function resumeAvisos(): void {
+  iniciarAvisos();
 }

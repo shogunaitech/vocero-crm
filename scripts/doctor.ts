@@ -15,6 +15,7 @@ import path from "node:path";
 import { getSql } from "@/lib/db";
 import {
   checkAi,
+  checkAvisosTelegram,
   checkDispatch,
   checkDatabase,
   checkMediaBucket,
@@ -85,6 +86,9 @@ if (!env) {
   }
   section("IA (opcional)", [checkAi(env)]);
   section("Cerebro externo (opcional)", [checkDispatch(process.env)]);
+  // 084 — Solo aparece con AVISOS_TELEGRAM=true (conector apagado = no existe).
+  const avisos = await checkAvisosTelegram(process.env);
+  if (avisos) section("Avisos por Telegram (opcional)", [avisos]);
 }
 
 const s = summarize(all);
